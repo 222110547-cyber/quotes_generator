@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: daily-wisdom
+    repo: <repository-url>
+    buildCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    env: 
+      PORT: 10000

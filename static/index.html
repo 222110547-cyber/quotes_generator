@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Wisdom - Quote of the Day</title>
+    <script src='https://cdn.tailwindcss.com'></script>
+</head>
+<body class="bg-gray-100 p-6">
+    <div class="max-w-md mx-auto">
+        <h1 class="text-2xl font-bold text-center mb-4">Quote of the Day</h1>
+        <div id="quote" class="p-4 bg-white rounded shadow-md mb-4">
+            <p id="quote-text" class="text-lg text-gray-700"></p>
+            <p id="quote-author" class="text-sm text-gray-600 text-right"></p>
+            <span id="quote-category" class="inline-block mt-2 px-2 py-1 text-xs font-bold text-white bg-blue-500 rounded"></span>
+        </div>
+        <button id="new-quote" class="bg-blue-500 text-white py-2 px-4 rounded">New Quote</button>
+        <select id="category" class="mt-4 border rounded p-2">
+            <option value="all">All Categories</option>
+        </select>
+        <button id="save-to-favorites" class="bg-green-500 text-white py-2 px-4 rounded mt-4">Save to Favorites</button>
+        <h2 class="text-xl font-bold mt-8">Favorites</h2>
+        <div id="favorites" class="mt-4"></div>
+    </div>
+
+    <script>
+        const quoteTextElem = document.getElementById('quote-text');
+        const quoteAuthorElem = document.getElementById('quote-author');
+        const quoteCategoryElem = document.getElementById('quote-category');
+
+        async function fetchRandomQuote(category = '') {
+            const response = await fetch(`/api/quote${category ? '?category=' + category : ''}`);
+            const quote = await response.json();
+            quoteTextElem.innerText = quote.text;
+            quoteAuthorElem.innerText = '— ' + quote.author;
+            quoteCategoryElem.innerText = quote.category;
+        }
+
+        async function fetchCategories() {
+            const response = await fetch(`/api/categories`);
+            const categories = await response.json();
+            categories.forEach(cat => {
+                const option = document.createElement('option');
+                option.value = cat;
+                option.innerText = cat.charAt(0).toUpperCase() + cat.slice(1);
+                document.getElementById('category').appendChild(option);
+            });
+        }
+
+        document.getElementById('new-quote').addEventListener('click', () => {
+            const selectedCategory = document.getElementById('category').value;
+            fetchRandomQuote(selectedCategory === 'all' ? '' : selectedCategory);
+        });
+
+        document.getElementById('category').addEventListener('change', (e) => {
+            fetchRandomQuote(e.target.value === 'all' ? '' : e.target.value);
+        });
+
+        document.getElementById('save-to-favorites').addEventListener('click', () => {
+            const currentQuote = {
+                text: quoteTextElem.innerText,
+                author: quoteAuthorElem.innerText.replace('— ', ''),
+                category: quoteCategoryElem.innerText
+            };
+            let favorites = JSON.parse(localStorage.getItem('favorites')) || [];
+            favorites.push(currentQuote);
+            localStorage.setItem('favorites', JSON.stringify(favorites));
+            displayFavorites();
+        });
+
+        function displayFavorites() {
+            const favoritesContainer = document.getElementById('favorites');
+            favoritesContainer.innerHTML = '';
+            const favorites = JSON.parse(localStorage.getItem('favorites')) || [];
+            favorites.forEach((quote, index) => {
+                const quoteElem = document.createElement('div');
+                quoteElem.className = 'bg-white rounded shadow-md p-2 mb-2';
+                quoteElem.innerHTML = `
+                    <p>${quote.text}</p>
+                    <p><strong>${quote.author}</strong> (${quote.category})</p>
+                    <button onclick="removeFavorite(${index})" class="bg-red-500 text-white py-1 px-2 rounded">Remove</button>
+                `;
+                favoritesContainer.appendChild(quoteElem);
+            });
+        }
+
+        function removeFavorite(index) {
+            let favorites = JSON.parse(localStorage.getItem('favorites')) || [];
+            favorites.splice(index, 1);
+            localStorage.setItem('favorites', JSON.stringify(favorites));
+            displayFavorites();
+        }
+
+        window.onload = async function() {
+            await fetchCategories();
+            fetchRandomQuote();
+            displayFavorites();
+        };
+    </script>
+</body>
+</html>
